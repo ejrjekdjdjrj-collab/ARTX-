@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>ARTX | قاعدة بيانات</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif}
+body{
+  background:black;
+  color:white;
+  min-height:100vh;
+}
+
+/* خلفية متحركة */
+canvas{
+  position:fixed;
+  inset:0;
+  z-index:-1;
+}
+
+/* العنوان */
+header{
+  text-align:center;
+  padding:40px 20px;
+}
+header h1{
+  font-size:48px;
+  color:#00ff99;
+  letter-spacing:3px;
+}
+header p{color:#aaa;margin-top:10px}
+
+/* البحث */
+.search-box{
+  display:flex;
+  justify-content:center;
+  margin:30px 0;
+}
+.search-box input{
+  width:300px;
+  padding:12px;
+  font-size:16px;
+  border:none;
+  outline:none;
+  border-radius:10px 0 0 10px;
+}
+.search-box button{
+  padding:12px 20px;
+  border:none;
+  cursor:pointer;
+  background:#00ff99;
+  color:black;
+  font-weight:bold;
+  border-radius:0 10px 10px 0;
+}
+
+/* بطاقة */
+.card{
+  width:90%;
+  max-width:700px;
+  margin:40px auto;
+  background:rgba(0,0,0,0.8);
+  border-radius:20px;
+  padding:30px;
+  box-shadow:0 0 30px rgba(0,255,153,0.6);
+  display:none;
+  animation:fade 0.6s ease;
+}
+@keyframes fade{from{opacity:0;transform:translateY(20px)}to{opacity:1}}
+
+.card h2{
+  text-align:center;
+  color:#00ff99;
+  margin-bottom:20px;
+}
+
+.row{
+  display:flex;
+  gap:20px;
+  margin-bottom:12px;
+}
+.label{
+  width:160px;
+  color:#00ff99;
+  font-weight:bold;
+}
+.value{
+  flex:1;
+  color:#eee;
+}
+
+.note{
+  margin-top:20px;
+  padding:15px;
+  background:rgba(0,255,153,0.1);
+  border-left:4px solid #00ff99;
+}
+.error{
+  text-align:center;
+  color:red;
+  margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+
+<header>
+  <h1>ARTX</h1>
+  <p>نظام عرض معلومات الأشخاص</p>
+</header>
+
+<div class="search-box">
+  <input id="searchInput" placeholder="اكتب الاسم...">
+  <button onclick="search()">بحث</button>
+</div>
+
+<div id="result" class="card"></div>
+<div id="error" class="error"></div>
+
+<script>
+/* الخلفية */
+const c=document.getElementById("bg"),x=c.getContext("2d");
+c.width=innerWidth;c.height=innerHeight;
+const chars="01ARTX";
+const drops=Array(Math.floor(c.width/16)).fill(1);
+setInterval(()=>{
+  x.fillStyle="rgba(0,0,0,0.08)";
+  x.fillRect(0,0,c.width,c.height);
+  x.fillStyle="#00ff99";
+  x.font="16px monospace";
+  drops.forEach((y,i)=>{
+    const t=chars[Math.floor(Math.random()*chars.length)];
+    x.fillText(t,i*16,y*16);
+    if(y*16>c.height&&Math.random()>0.97)drops[i]=0;
+    drops[i]++;
+  });
+},33);
+
+/* البيانات */
+const people=[
+{
+  keys:["ايوب","أيوب","ayoub"],
+  name:"أيوب بودومي",
+  age:16,
+  city:"سيدي منصور",
+  personality:"نشط، مرح، اجتماعي",
+  traits:"طيب، صريح، يحب الضحك",
+  interests:"العمل، التعارف، التجربة",
+  hobbies:"الفلاحة، التسوق، الأكل",
+  relations:"علاقات اجتماعية عادية",
+  notes:"شخص بسيط وطيب، قد يبدو مزعج أحيانًا لكنه نقي النية"
+},
+{
+  keys:["شناز","شنـاز","chanaz","shanez"],
+  name:"شناز بوشامة",
+  age:15,
+  city:"تحضريت (شوايمية)",
+  personality:"نرجسية نوعًا ما لكنها ذكية",
+  traits:"لطيفة، قوية شخصية، واثقة",
+  interests:"الدراسة، التفكير، الاهتمام بنفسها",
+  hobbies:"القراءة، الشعر",
+  relations:"انتقائية في علاقاتها",
+  notes:"نرجسية برو ماكس 😅 لكنها ذكية وجميلة وملفتة"
+},
+{
+  keys:["اية","آية","aya"],
+  name:"آية",
+  age:15,
+  city:"خميستي",
+  personality:"مرحة، اجتماعية",
+  traits:"لطيفة، خلاطة، تحب المزاح",
+  interests:"القطط، الصداقة",
+  hobbies:"القراءة الرومانسية، تكوين صداقات",
+  relations:"علاقات كثيرة ومتنوعة",
+  notes:"خفيفة دم وطاقة إيجابية أينما كانت"
+}
+];
+
+function search(){
+  const v=searchInput.value.trim().toLowerCase();
+  const r=document.getElementById("result");
+  const e=document.getElementById("error");
+  r.style.display="none"; e.textContent="";
+  if(!v) return;
+
+  const p=people.find(p=>p.keys.some(k=>k.includes(v)||v.includes(k)));
+  if(!p){e.textContent="❌ لا توجد معلومات عن هذا الاسم";return;}
+
+  r.innerHTML=`
+  <h2>${p.name}</h2>
+  <div class="row"><div class="label">العمر:</div><div class="value">${p.age}</div></div>
+  <div class="row"><div class="label">المدينة:</div><div class="value">${p.city}</div></div>
+  <div class="row"><div class="label">طبيعة الشخصية:</div><div class="value">${p.personality}</div></div>
+  <div class="row"><div class="label">الصفات:</div><div class="value">${p.traits}</div></div>
+  <div class="row"><div class="label">الاهتمامات:</div><div class="value">${p.interests}</div></div>
+  <div class="row"><div class="label">الهوايات:</div><div class="value">${p.hobbies}</div></div>
+  <div class="row"><div class="label">العلاقات:</div><div class="value">${p.relations}</div></div>
+  <div class="note">${p.notes}</div>
+  `;
+  r.style.display="block";
+}
+</script>
+
+</body>
+</html>
